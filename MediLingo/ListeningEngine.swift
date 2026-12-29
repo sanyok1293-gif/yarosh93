@@ -145,8 +145,19 @@ final class ListeningEngine: ObservableObject {
             )
             activity = newActivity
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
-            try session.setActive(true)
+            // A Shortcuts invocation is a background launch. A nonmixable
+            // session may not interrupt other audio while the app is backgrounded.
+            do {
+                try session.setCategory(.playAndRecord, mode: .measurement,
+                                        options: [.mixWithOthers, .defaultToSpeaker])
+                try session.setActive(true)
+            } catch {
+                let underlying = error as NSError
+                let description = "Не удалось включить микрофон: \(underlying.localizedDescription) (\(underlying.domain), \(underlying.code))."
+                throw NSError(domain: "MediLingo.AudioActivation", code: underlying.code,
+                              userInfo: [NSLocalizedDescriptionKey: description,
+                                         NSUnderlyingErrorKey: underlying])
+            }
             let node = audio.inputNode
             let format = node.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else { throw TranslatorFailure.noInput }
