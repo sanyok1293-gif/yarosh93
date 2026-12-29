@@ -2,9 +2,9 @@ import SwiftUI
 import Translation
 import UIKit
 
-private let mint = Color(red: 0.39, green: 0.91, blue: 0.75)
-private let surface = Color(red: 0.10, green: 0.14, blue: 0.18)
-private let background = Color(red: 0.04, green: 0.07, blue: 0.10)
+private let appMint = Color(red: 0.39, green: 0.91, blue: 0.75)
+private let appSurface = Color(red: 0.10, green: 0.14, blue: 0.18)
+private let appBackdrop = Color(red: 0.04, green: 0.07, blue: 0.10)
 
 struct HomeView: View {
     @ObservedObject var engine: ListeningEngine
@@ -14,50 +14,7 @@ struct HomeView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        header
-                        directionControl
-                        if !engine.ready && !engine.listening {
-                            Button {
-                                showSetup = true
-                            } label: {
-                                Label("Настроить офлайн-перевод", systemImage: "arrow.down.circle")
-                                    .font(.headline)
-                                    .frame(maxWidth: .infinity, minHeight: 54)
-                                    .background(mint.opacity(0.13), in: RoundedRectangle(cornerRadius: 16))
-                            }
-                            .foregroundStyle(mint)
-                        }
-                        if let message = engine.message {
-                            Label(message, systemImage: "exclamationmark.triangle")
-                                .font(.subheadline)
-                                .foregroundStyle(.orange)
-                                .padding(16)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(surface, in: RoundedRectangle(cornerRadius: 16))
-                        }
-                        conversation
-                    }
-                    .padding(20)
-                }
-                .background(background)
-                .safeAreaInset(edge: .bottom) {
-                    startStop
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(.ultraThinMaterial)
-                }
-                .navigationTitle("MediLingo")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showSetup = true } label: { Image(systemName: "gearshape").font(.title2) }
-                            .accessibilityLabel("Настройки")
-                    }
-                }
-            }
+            listeningTab
             .tabItem { Label("Перевод", systemImage: "waveform") }
             .tag(0)
 
@@ -65,7 +22,7 @@ struct HomeView: View {
                 .tabItem { Label("История", systemImage: "clock") }
                 .tag(1)
         }
-        .tint(mint)
+        .tint(appMint)
         .sheet(isPresented: $showSetup, onDismiss: {
             Task { await engine.refreshReadiness() }
         }) { NavigationStack { SetupView(engine: engine) } }
@@ -81,9 +38,70 @@ struct HomeView: View {
         }
     }
 
+
+    private var listeningTab: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    directionControl
+                    setupCallout
+                    messageCallout
+                    conversation
+                }
+                .padding(20)
+            }
+            .background(appBackdrop)
+            .safeAreaInset(edge: .bottom) {
+                startStop
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(.ultraThinMaterial)
+            }
+            .navigationTitle("MediLingo")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showSetup = true } label: {
+                        Image(systemName: "gearshape").font(.title2)
+                    }
+                    .accessibilityLabel("Настройки")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var setupCallout: some View {
+        if !engine.ready && !engine.listening {
+            Button {
+                showSetup = true
+            } label: {
+                Label("Настроить офлайн-перевод", systemImage: "arrow.down.circle")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(appMint.opacity(0.13), in: RoundedRectangle(cornerRadius: 16))
+            }
+            .foregroundStyle(appMint)
+        }
+    }
+
+    @ViewBuilder private var messageCallout: some View {
+        if let message = engine.message {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle")
+                Text(message)
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.orange)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(appSurface, in: RoundedRectangle(cornerRadius: 16))
+        }
+    }
+
     private var header: some View {
         HStack(spacing: 10) {
-            Circle().fill(engine.listening ? .red : (engine.ready ? mint : .gray))
+            Circle().fill(engine.listening ? .red : (engine.ready ? appMint : .gray))
                 .frame(width: 11, height: 11)
             Text(engine.listening ? "Слушаю непрерывно" : (engine.ready ? "Офлайн готов" : "Требуется настройка"))
                 .font(.subheadline.weight(.semibold))
@@ -108,7 +126,7 @@ struct HomeView: View {
                 Image(systemName: "arrow.left.arrow.right")
                     .font(.title2.weight(.semibold))
                     .frame(width: 50, height: 50)
-                    .background(mint.opacity(0.15), in: Circle())
+                    .background(appMint.opacity(0.15), in: Circle())
             }
             .disabled(engine.listening || engine.transitioning)
             .accessibilityLabel("Поменять языки местами")
@@ -119,7 +137,7 @@ struct HomeView: View {
             }
         }
         .padding(18)
-        .background(surface, in: RoundedRectangle(cornerRadius: 20))
+        .background(appSurface, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private var conversation: some View {
@@ -135,7 +153,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Image(systemName: "waveform")
                         .font(.system(size: 44, weight: .light))
-                        .foregroundStyle(mint)
+                        .foregroundStyle(appMint)
                     Text(engine.listening ? "Жду речь…" : "Готов к разговору")
                         .font(.largeTitle.bold())
                     Text(engine.listening ? "Говорите как обычно. Паузы не выключат микрофон." :
@@ -145,7 +163,7 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 230, alignment: .leading)
                 .padding(24)
-                .background(surface, in: RoundedRectangle(cornerRadius: 22))
+                .background(appSurface, in: RoundedRectangle(cornerRadius: 22))
             }
         }
     }
@@ -164,7 +182,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 66)
             .foregroundStyle(engine.listening ? .white : .black)
-            .background(engine.listening ? Color.red : mint, in: RoundedRectangle(cornerRadius: 20))
+            .background(engine.listening ? Color.red : appMint, in: RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)
         .disabled(engine.transitioning)
@@ -178,7 +196,7 @@ struct PhraseCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(phrase.direction.title).font(.caption.weight(.semibold)).foregroundStyle(mint)
+                Text(phrase.direction.title).font(.caption.weight(.semibold)).foregroundStyle(appMint)
                 Spacer()
                 Text(phrase.date, style: .time).font(.caption).foregroundStyle(.secondary)
             }
@@ -201,7 +219,18 @@ struct PhraseCard: View {
         }
         .padding(19)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(surface, in: RoundedRectangle(cornerRadius: 18))
+        .background(appSurface, in: RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+private struct ConversationSummary: Identifiable {
+    let id: UUID
+    let first: Phrase
+    let last: Phrase
+    let count: Int
+
+    var preview: String {
+        last.translated.isEmpty ? last.original : last.translated
     }
 }
 
@@ -209,57 +238,30 @@ struct HistoryView: View {
     @ObservedObject var engine: ListeningEngine
     @State private var deleting = false
 
-    private var groups: [[Phrase]] {
-        Dictionary(grouping: engine.phrases, by: \.conversationID)
-            .values.map { $0.sorted { $0.date < $1.date } }
-            .sorted { ($0.first?.date ?? .distantPast) > ($1.first?.date ?? .distantPast) }
+    private var summaries: [ConversationSummary] {
+        let grouped = Dictionary(grouping: engine.phrases, by: \.conversationID)
+        var result: [ConversationSummary] = []
+        for (id, items) in grouped {
+            let ordered = items.sorted { $0.date < $1.date }
+            if let first = ordered.first, let last = ordered.last {
+                result.append(ConversationSummary(id: id, first: first, last: last, count: items.count))
+            }
+        }
+        return result.sorted { $0.first.date > $1.first.date }
     }
+
     var body: some View {
         Group {
-            if groups.isEmpty {
+            if summaries.isEmpty {
                 ContentUnavailableView("Пока нет разговоров", systemImage: "text.bubble",
                                        description: Text("Переведённые фразы будут сохраняться здесь."))
             } else {
-                List(Array(groups.enumerated()), id: \.offset) { _, group in
-                    if let first = group.first {
-                        NavigationLink {
-                            ScrollView {
-                                VStack(spacing: 12) {
-                                    ForEach(engine.phrases.filter { $0.conversationID == first.conversationID }) {
-                                        PhraseCard(phrase: $0, large: false)
-                                    }
-                                }.padding(16)
-                            }
-                            .background(background)
-                            .navigationTitle(first.date.formatted(date: .abbreviated, time: .shortened))
-                            .navigationBarTitleDisplayMode(.inline)
-                            .toolbar {
-                                ShareLink(item: exportText(for: first.conversationID)) {
-                                    Image(systemName: "square.and.arrow.up")
-                                }.accessibilityLabel("Поделиться текстом")
-                            }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 7) {
-                                Text(first.date.formatted(date: .abbreviated, time: .shortened)).font(.headline)
-                                Text(group.last?.translated.isEmpty == false ? group.last!.translated : group.last?.original ?? "")
-                                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                                Text("\(group.count) фраз · \(first.direction.title)").font(.caption).foregroundStyle(mint)
-                            }
-                            .padding(.vertical, 7)
-                        }
-                        .swipeActions {
-                            Button(role: .destructive) {
-                                engine.deleteConversation(first.conversationID)
-                            } label: { Label("Удалить", systemImage: "trash") }
-                                .disabled(engine.listening || engine.transitioning)
-                        }
-                    }
-                }
+                historyList
             }
         }
         .navigationTitle("История")
         .toolbar {
-            if !groups.isEmpty {
+            if !summaries.isEmpty {
                 Button(role: .destructive) { deleting = true } label: {
                     Image(systemName: "trash")
                 }
@@ -273,11 +275,81 @@ struct HistoryView: View {
         }
     }
 
-    private func exportText(for id: UUID) -> String {
-        engine.phrases.filter { $0.conversationID == id }.map {
-            let translation = $0.translated.isEmpty ? "[перевод недоступен]" :
-                ($0.translatedSource == $0.original ? $0.translated : "\($0.translated) [предварительный перевод]")
-            return "\($0.date.formatted(date: .omitted, time: .shortened)) · \($0.direction.title)\n\($0.original)\n\(translation)"
+    private var historyList: some View {
+        List(summaries) { summary in
+            NavigationLink {
+                ConversationDetailView(engine: engine, summary: summary)
+            } label: {
+                ConversationRow(summary: summary)
+            }
+            .swipeActions {
+                Button(role: .destructive) {
+                    engine.deleteConversation(summary.id)
+                } label: { Label("Удалить", systemImage: "trash") }
+                .disabled(engine.listening || engine.transitioning)
+            }
+        }
+    }
+}
+
+private struct ConversationRow: View {
+    let summary: ConversationSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(summary.first.date.formatted(date: .abbreviated, time: .shortened))
+                .font(.headline)
+            Text(summary.preview)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Text("\(summary.count) фраз · \(summary.first.direction.title)")
+                .font(.caption)
+                .foregroundStyle(appMint)
+        }
+        .padding(.vertical, 7)
+    }
+}
+
+private struct ConversationDetailView: View {
+    @ObservedObject var engine: ListeningEngine
+    let summary: ConversationSummary
+
+    private var items: [Phrase] {
+        engine.phrases.filter { $0.conversationID == summary.id }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                ForEach(items) { phrase in
+                    PhraseCard(phrase: phrase, large: false)
+                }
+            }
+            .padding(16)
+        }
+        .background(appBackdrop)
+        .navigationTitle(summary.first.date.formatted(date: .abbreviated, time: .shortened))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ShareLink(item: exportText) {
+                Image(systemName: "square.and.arrow.up")
+            }
+            .accessibilityLabel("Поделиться текстом")
+        }
+    }
+
+    private var exportText: String {
+        items.map { phrase in
+            let translation: String
+            if phrase.translated.isEmpty {
+                translation = "[перевод недоступен]"
+            } else if phrase.translatedSource == phrase.original {
+                translation = phrase.translated
+            } else {
+                translation = "\(phrase.translated) [предварительный перевод]"
+            }
+            return "\(phrase.date.formatted(date: .omitted, time: .shortened)) · \(phrase.direction.title)\n\(phrase.original)\n\(translation)"
         }.joined(separator: "\n\n")
     }
 }
